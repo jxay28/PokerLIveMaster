@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.PokerLiveMaster" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/dark_green</item>
+        <item name="android:navigationBarColor">@color/dark_green</item>
+    </style>
+</resources>
