@@ -261,7 +261,8 @@ private fun LobbyScreen(
     onTable: () -> Unit,
     onBack: () -> Unit
 ) {
-    val ip = remember(state.serverRunning) { NetworkUtils.localIpAddress() }
+    val addresses = remember(state.serverRunning) { NetworkUtils.localIpAddresses() }
+    val ip = addresses.firstOrNull()?.hostAddress
     val url = ip?.let { "http://$it:$port/player" }
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -285,6 +286,17 @@ private fun LobbyScreen(
                 Text(url, color = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.height(10.dp))
                 QrCodeImage(content = url)
+            }
+            if (addresses.size > 1) {
+                Spacer(Modifier.height(10.dp))
+                Text("Se un telefono risulta disconnesso, prova uno di questi link:")
+                addresses.drop(1).forEach { address ->
+                    Text(
+                        text = "http://${address.hostAddress}:$port/player  (${address.interfaceName})",
+                        color = MaterialTheme.colorScheme.secondary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
         item {

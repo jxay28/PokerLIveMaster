@@ -5,6 +5,7 @@ import com.pokerlivemaster.model.PlayerActionType
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStream
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
@@ -22,7 +23,10 @@ class LocalServerManager(
     fun start(): Result<Unit> {
         if (isRunning()) return Result.success(Unit)
         return runCatching {
-            val socket = ServerSocket(port)
+            val socket = ServerSocket().apply {
+                reuseAddress = true
+                bind(InetSocketAddress("0.0.0.0", port))
+            }
             serverSocket = socket
             engine.setServerRunning(true)
             thread(name = "PokerLocalServer", isDaemon = true) {
@@ -521,17 +525,25 @@ class LocalServerManager(
           let activePeek = null;
           let boardOpen = false;
           let statsOpen = false;
+          let missedPolls = 0;
           const lockedCards = new Set();
 
           async function loadState(){
+            const controller = new AbortController();
+            const timeout = setTimeout(function(){ controller.abort(); }, 2800);
             try{
               const url = '/api/state' + (mySeat ? '?seat=' + mySeat : '');
-              const res = await fetch(url, {cache:'no-store'});
+              const res = await fetch(url, {cache:'no-store', signal:controller.signal});
+              if (!res.ok) throw new Error('HTTP ' + res.status);
               const state = await res.json();
+              missedPolls = 0;
               currentState = state;
               render(state);
             }catch(e){
-              document.getElementById('phasePill').textContent = 'DISCONNESSO';
+              missedPolls += 1;
+              document.getElementById('phasePill').textContent = missedPolls >= 3 ? 'DISCONNESSO' : 'RICONNESSIONE';
+            }finally{
+              clearTimeout(timeout);
             }
           }
 
